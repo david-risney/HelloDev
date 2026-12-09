@@ -42,6 +42,9 @@ test('DevDash setup uses the current CLI with this extension ID', async ({ conte
   const azure = setup.getByRole('listitem').filter({ hasText: 'Azure DevOps queries' });
   await expect(azure.getByText('az extension add --name azure-devops', { exact: true })).toBeVisible();
   await expect(azure.getByText('az login', { exact: true })).toBeVisible();
+  const chromium = setup.getByRole('listitem').filter({ hasText: 'Chromium bugs' });
+  await expect(chromium).toContainText('npm.cmd exec --workspace @devdash/cr -- playwright install chromium --only-shell');
+  await expect(chromium).toContainText('Gerrit CLs do not need it');
   await expect(setup).toContainText('A connection check does not verify provider sign-in');
   await page.screenshot({ path: testInfo.outputPath('devdash-setup.png'), fullPage: true });
 });
@@ -60,6 +63,21 @@ const result = (items, nextCursor = null, total = items.length) => ({
 const config = (data = {}) => ({
   id: 'devdash-test', type: 'devdash', x: 0, y: 0, width: 8, height: 6,
   data: { profile: 'fixture', queryName: 'work', refreshInterval: 0, ...data }
+});
+
+test('a missing headless browser gives Chromium bug users a recovery command', async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  await mockDevDash(page, [
+    { error: { code: 'BROWSER_NOT_INSTALLED', message: 'Chromium query failed', diagnosticId: 'fixture-browser' } },
+    result([row('1', 'chromium', 'bug')])
+  ], [config()]);
+  await openDashboard(page, extensionId);
+  const error = page.getByRole('alert');
+  await expect(error).toContainText('PowerShell on this computer');
+  await expect(error).toContainText('npm.cmd exec --workspace @devdash/cr -- playwright install chromium --only-shell');
+  await error.getByRole('button', { name: 'Retry', exact: true }).click();
+  await expect(page.locator('.devdash-item')).toHaveCount(1);
+  await expect(error).toHaveCount(0);
 });
 
 test('DevDash cards page safely and expose errors without dropping results', async ({ context, extensionId }, testInfo) => {

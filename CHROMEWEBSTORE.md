@@ -17,7 +17,7 @@ Choose your own layout, colors and refresh intervals.
 
 Load HelloDev, add widgets, and configure their display settings. Work queries
 require separately installed DevDash and its local connection setup.
-The setup panel explains how to sign in to GitHub and Azure DevOps.
+The setup panel explains how to sign in to GitHub and Azure DevOps and set up Chromium bug feeds.
 Provider accounts and query configuration are managed outside HelloDev.
 
 Dashboard settings can sync through your browser account. Work-query results
@@ -84,7 +84,7 @@ no public contact email is inferred.
 | Version | Date | Changes | Status |
 | --- | --- | --- | --- |
 | 1.0.0 development | 2026-11-12 | DevDash work widgets, CLI-based connection setup, fewer permissions, isolated browser validation, new-user layout cleanup | Unreleased testing branch |
-| 1.0.0 development | 2026-12-09 | GitHub and Azure DevOps sign-in guidance in DevDash Setup | Unreleased testing branch |
+| 1.0.0 development | 2026-12-09 | GitHub, Azure DevOps, and Chromium bug setup guidance | Unreleased testing branch |
 
 ## Review notes
 

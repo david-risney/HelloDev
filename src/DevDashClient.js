@@ -1,4 +1,5 @@
 export const DEVDASH_HOST = 'com.devdash.cli';
+export const CHROMIUM_BUG_BROWSER_INSTALL = 'npm.cmd exec --workspace @devdash/cr -- playwright install chromium --only-shell';
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/;
 const QUERY_COMMANDS = new Set(['hello', 'health', 'profiles', 'get', 'refresh-start', 'status']);
 

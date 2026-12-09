@@ -6,6 +6,7 @@ import { WidgetPacks } from './widgetPacks.js';
 import { getThemeModeDisplay, getNextThemeMode, saveTheme } from './theme.js';
 import { clearSync } from './syncStorage.js';
 import { safeHtml, rawHtml, escapeHtml } from './htmlUtils.js';
+import { CHROMIUM_BUG_BROWSER_INSTALL } from './DevDashClient.js';
 
 // Button element references (set by init)
 let buttonEls = {};
@@ -452,7 +453,7 @@ export function showSetupFlyout(parentEl) {
           <div class="setup-step">
             <div class="setup-step-header">
               <span class="setup-step-number">3</span>
-              <span>Sign in to the providers you use</span>
+              <span>Set up the providers you use</span>
             </div>
             <ul class="setup-provider-list">
               <li><strong>Authenticated GitHub queries:</strong> Run <code>gh auth login</code>.
@@ -461,8 +462,11 @@ export function showSetupFlyout(parentEl) {
               <li><strong>Azure DevOps queries:</strong> Run <code>az extension add --name azure-devops</code>
                 if the Azure CLI extension is missing, then run <code>az login</code> with an account
                 that can access the organization.</li>
+              <li><strong>Chromium bugs:</strong> In the DevDash checkout, run
+                <code>${escapeHtml(CHROMIUM_BUG_BROWSER_INSTALL)}</code>.
+                This installs a headless browser for Issue Tracker queries only; Gerrit CLs do not need it.</li>
             </ul>
-            <p class="setup-description setup-step-note">After signing in, select <strong>Retry</strong> on the affected widget.</p>
+            <p class="setup-description setup-step-note">After setup, select <strong>Retry</strong> on the affected widget.</p>
           </div>
         </div>
         <p class="setup-description">From the DevDash source checkout, replace <code>devdash</code> with

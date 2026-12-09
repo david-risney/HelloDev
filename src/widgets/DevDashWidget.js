@@ -1,5 +1,5 @@
 import { WidgetBase } from './WidgetBase.js';
-import { DevDashClient, validateDevDashRequest } from '../DevDashClient.js';
+import { CHROMIUM_BUG_BROWSER_INSTALL, DevDashClient, validateDevDashRequest } from '../DevDashClient.js';
 import { safeHtml, rawHtml } from '../htmlUtils.js';
 import { TimeFormatter } from '../TimeFormatter.js';
 
@@ -242,7 +242,11 @@ export class DevDashWidget extends WidgetBase {
       ${this.error ? rawHtml(safeHtml`<div class="devdash-error" role="alert">
         <strong>${this.error.message}</strong>
         <p>${[this.error.code, this.error.diagnosticId].filter(Boolean).join(' / ')}</p>
-        <p>${this.items.length ? 'The last rendered results remain below; this read failed.' : 'Check DevDash setup and query configuration, then retry.'}</p>
+        ${this.items.length ? rawHtml('<p>The last rendered results remain below; this read failed.</p>') : ''}
+        ${this.error.code === 'BROWSER_NOT_INSTALLED'
+          ? rawHtml(safeHtml`<p>In PowerShell on this computer, open your DevDash checkout and run
+            <code>${CHROMIUM_BUG_BROWSER_INSTALL}</code>, then select Retry.</p>`)
+          : this.items.length ? '' : rawHtml('<p>Check DevDash setup and query configuration, then retry.</p>')}
         <a href="#action=setup">DevDash setup</a>
         <button type="button" data-devdash-action="read">Retry</button>
       </div>`) : ''}

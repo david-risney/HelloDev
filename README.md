@@ -88,7 +88,11 @@ On the browser computer, run `gh auth login` for authenticated GitHub queries
 using the profile's configured host and account. For Azure DevOps queries,
 install the Azure CLI extension with `az extension add --name azure-devops`
 if needed, then run `az login` with an account that can access the organization.
-After signing in, select **Retry** on the affected widget.
+For Chromium Issue Tracker queries, install Playwright's headless Chromium once
+from the DevDash checkout on the browser computer:
+`npm.cmd exec --workspace @devdash/cr -- playwright install chromium --only-shell`.
+Gerrit CL queries do not need this download. After setup, select **Retry** on
+the affected widget.
 DevDash owns provider filters (including JavaScript predicates), authentication,
 refresh lifetimes and shared caches. HelloDev owns presentation only.
 
