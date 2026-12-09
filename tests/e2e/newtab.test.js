@@ -35,6 +35,14 @@ test('DevDash setup uses the current CLI with this extension ID', async ({ conte
   await expect(page.locator('#setupFlyout')).not.toContainText('install-native-host.ps1');
   await expect(page.locator('#setupFlyout')).toContainText('.\\devdash.ps1');
   await expect(page.locator('#setupFlyout')).toContainText('same computer as your browser');
+  const setup = page.locator('#setupFlyout');
+  const github = setup.getByRole('listitem').filter({ hasText: 'Authenticated GitHub queries' });
+  await expect(github.getByText('gh auth login', { exact: true })).toBeVisible();
+  await expect(github).toContainText('Anonymous GitHub queries do not need a login');
+  const azure = setup.getByRole('listitem').filter({ hasText: 'Azure DevOps queries' });
+  await expect(azure.getByText('az extension add --name azure-devops', { exact: true })).toBeVisible();
+  await expect(azure.getByText('az login', { exact: true })).toBeVisible();
+  await expect(setup).toContainText('A connection check does not verify provider sign-in');
   await page.screenshot({ path: testInfo.outputPath('devdash-setup.png'), fullPage: true });
 });
 

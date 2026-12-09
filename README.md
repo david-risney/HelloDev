@@ -83,6 +83,12 @@ The old HelloDev token-host installers are not the DevDash setup path.
 Configure profiles/queries and provider login in DevDash. Add a **DevDash Query**
 widget or provider pack, then set **DevDash profile** and **Named query**.
 Leave the query blank only for a flat, single-query profile.
+**Check Connection** verifies the native host, not provider sign-in.
+On the browser computer, run `gh auth login` for authenticated GitHub queries
+using the profile's configured host and account. For Azure DevOps queries,
+install the Azure CLI extension with `az extension add --name azure-devops`
+if needed, then run `az login` with an account that can access the organization.
+After signing in, select **Retry** on the affected widget.
 DevDash owns provider filters (including JavaScript predicates), authentication,
 refresh lifetimes and shared caches. HelloDev owns presentation only.
 

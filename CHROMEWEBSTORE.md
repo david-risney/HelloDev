@@ -1,6 +1,6 @@
 # Chrome Web Store listing - HelloDev
 
-Last updated: 2026-11-12. **Draft metadata, not a submission or release.**
+Last updated: 2026-12-09. **Draft metadata, not a submission or release.**
 
 ## Store listing
 
@@ -17,7 +17,8 @@ Choose your own layout, colors and refresh intervals.
 
 Load HelloDev, add widgets, and configure their display settings. Work queries
 require separately installed DevDash and its local connection setup.
-Provider accounts and query configuration are managed in DevDash.
+The setup panel explains how to sign in to GitHub and Azure DevOps.
+Provider accounts and query configuration are managed outside HelloDev.
 
 Dashboard settings can sync through your browser account. Work-query results
 are displayed locally and are not included in that settings sync.
@@ -83,6 +84,7 @@ no public contact email is inferred.
 | Version | Date | Changes | Status |
 | --- | --- | --- | --- |
 | 1.0.0 development | 2026-11-12 | DevDash work widgets, CLI-based connection setup, fewer permissions, isolated browser validation, new-user layout cleanup | Unreleased testing branch |
+| 1.0.0 development | 2026-12-09 | GitHub and Azure DevOps sign-in guidance in DevDash Setup | Unreleased testing branch |
 
 ## Review notes
 

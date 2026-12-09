@@ -3242,6 +3242,21 @@ body.light-mode .calendar-event-current {
   gap: 1rem;
 }
 
+.setup-provider-list {
+  margin: 0;
+  padding-inline-start: 1.5em;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.setup-step-note {
+  margin: 0;
+}
+
+.setup-provider-list li + li {
+  margin-block-start: 0.5em;
+}
+
 .setup-step {
   display: flex;
   flex-direction: column;
@@ -3349,7 +3364,6 @@ body.light-mode .calendar-event-current {
 
 .setup-verify-result {
   font-size: 0.875rem;
-  min-height: 1.2em;
 }
 
 .setup-verify-success {

@@ -419,19 +419,17 @@ export function showSetupFlyout(parentEl) {
     contentHtml: `
       <div class="setup-section">
         <p class="setup-description">
-          HelloDev reads shared bug, PR and CL queries from
+          HelloDev reads shared queries from
           <a href="https://github.com/david-risney/DevDash" target="_blank" rel="noopener noreferrer">DevDash</a>.
           Credentials stay with its provider tools, not your dashboard.
-          Update DevDash, then run this command in PowerShell on the same computer as your browser.
-          This registers <code>com.devdash.cli</code> for this extension's exact ID
-          while preserving other allowed extension IDs.
+          Run these commands in PowerShell on the same computer as your browser.
         </p>
 
         <div class="setup-steps">
           <div class="setup-step">
             <div class="setup-step-header">
               <span class="setup-step-number">1</span>
-              <span>Run in PowerShell with the updated DevDash CLI (Node 22+)</span>
+              <span>Register this browser extension with DevDash (Node 22+)</span>
             </div>
             <div class="setup-command-block">
               <code class="setup-command" id="setupCommand">${escapeHtml(installCmd)}</code>
@@ -442,19 +440,35 @@ export function showSetupFlyout(parentEl) {
           <div class="setup-step">
             <div class="setup-step-header">
               <span class="setup-step-number">2</span>
-              <span>Verify connection</span>
+              <span>Check the native host</span>
             </div>
             <button class="setup-verify-btn" id="setupVerifyBtn">
               <span>Check Connection</span>
             </button>
             <span class="setup-verify-result" id="setupVerifyResult" role="status"></span>
+            <p class="setup-description setup-step-note">A connection check does not verify provider sign-in.</p>
+          </div>
+
+          <div class="setup-step">
+            <div class="setup-step-header">
+              <span class="setup-step-number">3</span>
+              <span>Sign in to the providers you use</span>
+            </div>
+            <ul class="setup-provider-list">
+              <li><strong>Authenticated GitHub queries:</strong> Run <code>gh auth login</code>.
+                Sign in to the host and account configured in your DevDash profile.
+                Anonymous GitHub queries do not need a login.</li>
+              <li><strong>Azure DevOps queries:</strong> Run <code>az extension add --name azure-devops</code>
+                if the Azure CLI extension is missing, then run <code>az login</code> with an account
+                that can access the organization.</li>
+            </ul>
+            <p class="setup-description setup-step-note">After signing in, select <strong>Retry</strong> on the affected widget.</p>
           </div>
         </div>
         <p class="setup-description">From the DevDash source checkout, replace <code>devdash</code> with
           <code>.\\devdash.ps1</code>; a global CLI installation is not required.</p>
         <p class="setup-description">Run <code>devdash doctor</code> and configure profiles in DevDash.
-          In each widget, select a profile and (for grouped profiles) a named query.
-          A connection check does not verify provider sign-in.</p>
+          In each widget, select a profile and (for grouped profiles) a named query.</p>
       </div>
     `,
     onSetup(flyout) {
@@ -476,7 +490,6 @@ export function showSetupFlyout(parentEl) {
         }
       });
 
-      // Step 3: Verify native host connection
       flyout.querySelector('#setupVerifyBtn').addEventListener('click', async () => {
         const resultEl = flyout.querySelector('#setupVerifyResult');
         const btn = flyout.querySelector('#setupVerifyBtn');
