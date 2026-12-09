@@ -11,7 +11,7 @@ Last updated: 2026-12-09. **Draft metadata, not a submission or release.**
 **Detailed description:**
 
 Arrange developer work, notes, links, search and a live clock on your new tab.
-View shared DevDash bug, pull-request and code-review queries as cards or tables.
+Scan shared DevDash bugs, pull requests and code reviews in compact lists or tables.
 Keep the same queries and cached results across your local developer tools.
 Choose your own layout, colors and refresh intervals.
 
@@ -85,6 +85,7 @@ no public contact email is inferred.
 | --- | --- | --- | --- |
 | 1.0.0 development | 2026-11-12 | DevDash work widgets, CLI-based connection setup, fewer permissions, isolated browser validation, new-user layout cleanup | Unreleased testing branch |
 | 1.0.0 development | 2026-12-09 | GitHub, Azure DevOps, and Chromium bug setup guidance | Unreleased testing branch |
+| 1.0.0 development | 2026-12-09 | Compact, scrollable work queues with linked rows and a single refresh control | Unreleased testing branch |
 
 ## Review notes
 

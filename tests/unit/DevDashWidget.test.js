@@ -57,7 +57,7 @@ describe('DevDash reads and presentation', () => {
     });
     expect(widget.getContent()).toContain('Improve dashboard');
     expect(widget.getContent()).not.toContain('STALE');
-    expect(widget.getContent()).toContain('reviewerVotes');
+    expect(widget.getContent()).not.toContain('reviewerVotes');
     expect(widget.getContent()).toContain('Draft');
     expect(widget.getContent()).not.toContain('Approval required');
   });

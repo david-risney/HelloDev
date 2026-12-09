@@ -18,6 +18,10 @@ export function safeDevDashUrl(value) {
   }
 }
 
+function itemPerson(item) {
+  return item.kind === 'bug' ? item.assignees.join(', ') : (item.author || '');
+}
+
 function validateResult(result) {
   if (result?.queries) throw new Error('This profile contains named queries. Select one in Configure.');
   if (result?.schemaVersion !== 1 || !Array.isArray(result.items) ||
@@ -67,7 +71,7 @@ export class DevDashWidget extends WidgetBase {
       { key: 'title', label: 'Widget title (optional)', type: 'string', default: '' },
       { key: 'profile', label: 'DevDash profile', type: 'string', default: '' },
       { key: 'queryName', label: 'Named query (empty for a flat profile)', type: 'string', default: '' },
-      { key: 'view', label: 'Display', type: 'select', options: ['cards', 'table'], default: 'cards' },
+      { key: 'view', label: 'Display (cards = compact list)', type: 'select', options: ['cards', 'table'], default: 'cards' },
       { key: 'sortBy', label: 'Sort loaded items', type: 'select', options: ['updated', 'created', 'title', 'state'], default: 'updated' },
       { key: 'pageSize', label: 'Items per page (1-200)', type: 'number', default: 25 },
       { key: 'refreshInterval', label: 'Read interval (minutes, 0 = page load and manual only)', type: 'number', default: 5 }
@@ -112,7 +116,7 @@ export class DevDashWidget extends WidgetBase {
     const deadline = Date.now() + 180_000;
     while (true) {
       signal.throwIfAborted();
-      if (job?.id !== started.jobId) throw new Error('The shared refresh changed. Read the query again.');
+      if (job?.id !== started.jobId) throw new Error('The shared refresh changed. Try refreshing again.');
       if (job.state === 'complete') return;
       if (job.state !== 'running') {
         const error = new Error(`DevDash refresh ${job.state}. Check devdash logs tail --errors.`);
@@ -120,7 +124,7 @@ export class DevDashWidget extends WidgetBase {
         throw error;
       }
       if (Date.now() >= deadline) {
-        throw new Error('DevDash is still refreshing in the background. Read again later.');
+        throw new Error('DevDash is still refreshing in the background. Results will be available after the next automatic read or page load.');
       }
       await new Promise(resolve => {
         const done = () => {
@@ -195,28 +199,25 @@ export class DevDashWidget extends WidgetBase {
     const items = this.sortedItems();
     if (!items.length) return '<p class="devdash-empty">No items found.</p>';
     if (this.data.view === 'table') {
-      return safeHtml`<div class="devdash-table-scroll" tabindex="0" role="region" aria-label="Query results">
-        <table><thead><tr><th scope="col">Item</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">Person</th></tr></thead>
+      return safeHtml`<table><thead><tr><th scope="col">Item</th><th scope="col">Title</th><th scope="col">State</th><th scope="col">Person</th></tr></thead>
         <tbody>${rawHtml(items.map(item => safeHtml`<tr>
           <th scope="row">${rawHtml(this.itemLink(item))}</th>
-          <td>${item.title}${item.draft ? ' (Draft)' : ''}</td><td>${item.state}</td>
-          <td>${item.kind === 'bug' ? (item.assignees || []).join(', ') : item.author}</td>
-        </tr>`).join(''))}</tbody></table></div>`;
+          <td><span class="devdash-title" title="${item.title}">${item.title}</span></td>
+          <td>${item.draft ? 'Draft' : item.state}</td>
+          <td class="devdash-person" title="${itemPerson(item)}">${itemPerson(item)}</td>
+        </tr>`).join(''))}</tbody></table>`;
     }
     return `<ul class="devdash-items">${items.map(item => {
-      const person = item.kind === 'bug' ? (item.assignees || []).join(', ') : item.author;
-      return safeHtml`<li class="devdash-item">
-        <div class="devdash-item-heading">${rawHtml(this.itemLink(item))}<strong>${item.title}</strong></div>
-        <div class="devdash-item-meta"><span>${item.state}</span>${item.draft ? rawHtml('<span>Draft</span>') : ''}
-          <span>${person}</span><span>${item.repository}</span>
-          <span>${[item.priority, item.severity].filter(Boolean).join(' / ')}</span>
-        </div>
-        <details><summary>Details</summary><dl>
-          <dt>Provider</dt><dd>${item.provider}</dd>
-          <dt>Labels</dt><dd>${(item.labels || []).join(', ')}</dd>
-          <dt>Updated</dt><dd>${item.updatedAt || 'Not supplied'}</dd>
-        </dl><pre tabindex="0"><code>${JSON.stringify(item.providerData, null, 2)}</code></pre></details>
-      </li>`;
+      const url = safeDevDashUrl(item.url);
+      const person = itemPerson(item);
+      const label = `${item.kind === 'cl' ? 'CL ' : '#'}${item.id}`;
+      const body = safeHtml`<span class="devdash-id">${label}</span>
+        <span class="devdash-title" title="${item.title}">${item.title}</span>
+        <span class="devdash-state">${item.draft ? 'Draft' : item.state}</span>
+        ${person ? rawHtml(safeHtml`<span class="devdash-person" title="${person}">${person}</span>`) : ''}`;
+      return safeHtml`<li class="devdash-item">${url
+        ? rawHtml(safeHtml`<a class="devdash-row" href="${url}" target="_blank" rel="noopener noreferrer">${rawHtml(body)}</a>`)
+        : rawHtml(safeHtml`<div class="devdash-row">${rawHtml(body)}</div>`)}</li>`;
     }).join('')}</ul>`;
   }
 
@@ -232,13 +233,16 @@ export class DevDashWidget extends WidgetBase {
     const heading = queryUrl
       ? safeHtml`<a href="${queryUrl}" target="_blank" rel="noopener noreferrer">${title}</a>`
       : safeHtml`${title}`;
-    const age = this.result?.fetchedAt ? TimeFormatter.formatRelative(this.result.fetchedAt) : '';
+    const fetchedAt = this.result?.fetchedAt;
+    const age = fetchedAt ? TimeFormatter.formatRelative(fetchedAt) : '';
     return safeHtml`<section class="devdash-widget" aria-busy="${this.loading}">
       <header class="devdash-header"><h2>${rawHtml(heading)}</h2>
-        <button type="button" data-devdash-action="read" ${rawHtml(this.loading ? 'disabled' : '')}>Read</button>
-        <button type="button" data-devdash-action="refresh" ${rawHtml(this.loading ? 'disabled' : '')}>Refresh shared query</button>
+        <span class="devdash-age" role="status">${this.loading ? 'Updating…' : age
+          ? rawHtml(safeHtml`<time datetime="${fetchedAt}" title="${new Date(fetchedAt).toLocaleString()}">Updated ${age}</time>`) : ''}</span>
+        <button type="button" class="devdash-refresh" aria-label="Refresh shared query" title="Refresh shared query"
+          data-devdash-action="refresh" aria-disabled="${this.loading}"><span aria-hidden="true">&#x21bb;</span></button>
       </header>
-      <p class="devdash-status" role="status">${this.loading ? 'Reading DevDash...' : [this.data.profile, this.data.queryName, age].filter(Boolean).join(' / ')}</p>
+      <div class="devdash-scroll" tabindex="0" role="region" aria-label="Query results">
       ${this.error ? rawHtml(safeHtml`<div class="devdash-error" role="alert">
         <strong>${this.error.message}</strong>
         <p>${[this.error.code, this.error.diagnosticId].filter(Boolean).join(' / ')}</p>
@@ -253,13 +257,32 @@ export class DevDashWidget extends WidgetBase {
       ${this.result ? rawHtml(this.renderItems()) : ''}
       ${this.result?.truncated ? rawHtml('<p class="devdash-warning">Provider result limit reached. This is not the complete query.</p>') : ''}
       ${this.result?.page ? rawHtml(safeHtml`<p class="devdash-status">${this.items.length} of ${this.result.page.total} cached matches loaded</p>`) : ''}
-      ${this.result?.page?.nextCursor ? rawHtml(safeHtml`<button type="button" data-devdash-action="more" ${rawHtml(this.loading ? 'disabled' : '')}>Load more</button>`) : ''}
+      ${this.result?.page?.nextCursor ? rawHtml(safeHtml`<button type="button" data-devdash-action="more" aria-disabled="${this.loading}">Load more</button>`) : ''}
+      </div>
     </section>`;
   }
 
   updateContent() {
     const content = this.element?.querySelector('.widget-content');
-    if (content) content.innerHTML = this.getContent();
+    if (!content) return;
+    const scroll = content.querySelector('.devdash-scroll');
+    const top = scroll?.scrollTop ?? 0;
+    const left = scroll?.scrollLeft ?? 0;
+    const active = document.activeElement;
+    const action = content.contains(active) ? active.dataset.devdashAction : null;
+    const href = content.contains(active) ? active.getAttribute('href') : null;
+    content.innerHTML = this.getContent();
+    const next = content.querySelector('.devdash-scroll');
+    if (next) {
+      next.scrollTop = top;
+      next.scrollLeft = left;
+    }
+    if (scroll && active === scroll) next?.focus({ preventScroll: true });
+    else if (action || href) {
+      const replacement = [...content.querySelectorAll('button[data-devdash-action], a[href]')]
+        .find(el => action ? el.dataset.devdashAction === action : el.getAttribute('href') === href);
+      (replacement && !replacement.disabled ? replacement : next)?.focus({ preventScroll: true });
+    }
   }
 
   setupBehavior(element) {

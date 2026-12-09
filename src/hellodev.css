@@ -3450,9 +3450,20 @@ select option {
   color: var(--text-primary);
 }
 /* DevDash owns queries and freshness; this component owns presentation. */
+.widget:has(.devdash-widget) {
+  padding: 2rem 0.5rem 0.5rem;
+  border-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.widget:has(.devdash-widget):hover {
+  outline-color: transparent;
+}
+
 .devdash-widget {
-  container-type: inline-size;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  min-block-size: 0;
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 
@@ -3463,38 +3474,86 @@ select option {
     cursor: pointer;
     color: inherit;
     background: transparent;
-    border: 1px solid currentColor;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
     border-radius: 0.35rem;
     padding: 0.3rem 0.55rem;
   }
   button:hover { background: hsl(from var(--color-accent) h s l / 0.18); }
-  button:disabled { cursor: wait; }
-  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  button:is(:disabled, [aria-disabled="true"]) { cursor: wait; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
   .devdash-header {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-    h2 { flex: 1 1 10rem; }
+    gap: 0.4rem;
+    padding: 0 0.25rem 0.25rem;
+    h2 { flex: 1; min-inline-size: 0; }
   }
 
-  .devdash-status, .devdash-item-meta { opacity: 0.8; }
+  .devdash-age { font-size: 0.75rem; opacity: 0.8; text-align: end; }
+  .devdash-age:empty { display: none; }
+  .devdash-refresh {
+    flex: none;
+    min-inline-size: 1.75rem;
+    min-block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    font-size: 1.15rem;
+  }
+  .devdash-scroll {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+  .devdash-status { opacity: 0.8; font-size: 0.75rem; margin: 0.4rem 0.3rem; }
   .devdash-items { list-style: none; padding: 0; margin: 0; }
-  .devdash-item { padding-block: 0.75rem; border-block-end: 1px solid currentColor; }
-  .devdash-item-heading { display: flex; gap: 0.5rem; align-items: baseline; }
-  .devdash-item-heading a { flex-shrink: 0; }
-  .devdash-item-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin-block: 0.25rem; }
-  details { margin-block-start: 0.5rem; }
-  summary { cursor: pointer; }
-  dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; }
-  dd { margin: 0; }
-  pre { white-space: pre-wrap; max-block-size: 12rem; overflow: auto; }
-  .devdash-error { border: 1px solid currentColor; padding: 0.75rem; }
-  .devdash-warning { font-weight: bold; }
+  .devdash-item:nth-child(odd), tbody tr:nth-child(odd) {
+    background: color-mix(in srgb, currentColor 5%, transparent);
+  }
+  .devdash-row {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    min-block-size: 1.75rem;
+    padding: 0.25rem 0.4rem;
+    color: inherit;
+    text-decoration: none;
+    line-height: 1.25;
+  }
+  a.devdash-row:is(:hover, :focus-visible), tbody tr:has(a:is(:hover, :focus-visible)) {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    .devdash-title { text-decoration: underline; }
+  }
+  .devdash-id { color: var(--color-accent); font-variant-numeric: tabular-nums; max-inline-size: 25%; }
+  .devdash-title {
+    flex: 1;
+    min-inline-size: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-weight: 600;
+  }
+  .devdash-person, .devdash-state {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.85;
+    font-size: 0.75rem;
+  }
+  .devdash-state { max-inline-size: 16%; }
+  .devdash-person { max-inline-size: 27%; text-align: end; }
+  .devdash-error { background: color-mix(in srgb, currentColor 6%, transparent); padding: 0.5rem; }
+  .devdash-warning { font-size: 0.75rem; margin: 0.4rem 0.3rem; }
 
-  .devdash-table-scroll { overflow: auto; max-inline-size: 100%; max-block-size: min(50vh, 24rem); }
-  table { border-collapse: separate; border-spacing: 0; inline-size: 100%; }
-  th, td { padding: 0.5rem; text-align: start; vertical-align: top; border-block-end: 1px solid currentColor; }
-  thead { position: sticky; inset-block-start: 0; background: var(--color-primary); z-index: 1; }
+  table { border-collapse: separate; border-spacing: 0; inline-size: 100%; table-layout: fixed; }
+  th, td { padding: 0.25rem 0.4rem; text-align: start; vertical-align: top; }
+  thead th:nth-child(1) { inline-size: 22%; }
+  thead th:nth-child(3) { inline-size: 17%; }
+  thead th:nth-child(4) { inline-size: 26%; }
+  thead { position: sticky; inset-block-start: 0; background: var(--bg-widget); z-index: 1; }
+  tbody tr { position: relative; }
+  tbody a::after { content: ""; position: absolute; inset: 0; }
 }

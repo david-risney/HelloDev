@@ -96,7 +96,7 @@ the affected widget.
 DevDash owns provider filters (including JavaScript predicates), authentication,
 refresh lifetimes and shared caches. HelloDev owns presentation only.
 
-**Read** uses adaptive caching; **Refresh shared query** starts a detached
+Automatic reads use adaptive caching; the **Refresh shared query** icon starts a detached
 forced refresh, checks that job's status, and then reads a bounded cache-only
 page. A failed/interrupted job is an error, not an empty success.
 Normal reads happen on page load and at the configured interval, without
@@ -104,10 +104,10 @@ subscriptions or a separate browser freshness policy. Zero disables automatic
 reads, not DevDash's cache lifetime. Provider result limits and paging are
 shown separately. No `STALE` badge is added.
 
-Cards show provider-neutral fields with expandable `providerData`; table view
-supports compact scans and horizontal keyboard scrolling. State/priority
-values retain provider semantics. Reviewer votes do not imply an approval
-obligation. Sorting applies to the **loaded** rows, not unseen cached pages.
+The default compact list shows linked rows with titles, states, and the
+assignee (bugs) or author (PRs and CLs). The header shows when DevDash last
+fetched the query. The result pane scrolls independently in both list and table
+views. Sorting applies to the **loaded** rows, not unseen cached pages.
 
 ### Existing dashboards
 

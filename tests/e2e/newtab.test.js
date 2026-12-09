@@ -62,7 +62,9 @@ const result = (items, nextCursor = null, total = items.length) => ({
 });
 const config = (data = {}) => ({
   id: 'devdash-test', type: 'devdash', x: 0, y: 0, width: 8, height: 6,
-  data: { profile: 'fixture', queryName: 'work', refreshInterval: 0, ...data }
+  zIndex: 2, stretchFill: false, minimized: false,
+  data: { profile: 'fixture', queryName: 'work', title: '', refreshInterval: 0, pageSize: 25,
+    view: 'cards', sortBy: 'updated', ...data }
 });
 
 test('a missing headless browser gives Chromium bug users a recovery command', async ({ context, extensionId }) => {
@@ -80,28 +82,67 @@ test('a missing headless browser gives Chromium bug users a recovery command', a
   await expect(error).toHaveCount(0);
 });
 
-test('DevDash cards page safely and expose errors without dropping results', async ({ context, extensionId }, testInfo) => {
+test('DevDash lists scroll, page and keep results when a refresh fails', async ({ context, extensionId }, testInfo) => {
   const page = await context.newPage();
+  const longTitle = 'A longer work item title that wraps and is limited to two lines even when it contains an unusually long unbroken identifier '.repeat(3);
+  const items = Array.from({ length: 16 }, (_, i) => ({
+    ...row(String(i + 1), 'ado', i === 0 ? 'bug' : 'pr'),
+    ...(i === 0 ? { title: longTitle } : {}),
+  }));
   await mockDevDash(page, [
-    result([row('1'), row('2', 'ado', 'bug')], 'next-page', 3),
-    result([row('3', 'chromium', 'cl')], null, 3),
+    result(items, 'next-page', 17),
+    result([row('17', 'chromium', 'cl')], null, 17),
     { error: { code: 'AUTH_REQUIRED', message: 'Fixture sign-in required', diagnosticId: 'fixture-request' } }
-  ], [config()]);
+  ], [{ ...config({ title: 'My review queue' }), width: 6, height: 3 }]);
   await openDashboard(page, extensionId);
-  await expect(page.locator('.devdash-item')).toHaveCount(2);
-  await expect(page.locator('.devdash-widget')).not.toContainText('STALE');
+  const widget = page.locator('.devdash-widget');
+  const region = page.getByRole('region', { name: 'Query results' });
+  const refresh = page.getByRole('button', { name: 'Refresh shared query' });
+  await expect(widget.locator('.devdash-item')).toHaveCount(16);
+  await expect(widget.locator('header time')).toHaveAttribute('datetime', '2026-11-12T10:00:00Z');
+  await expect(widget).not.toContainText(/fixture \/ work|STALE|sample\/repo/);
+  await expect(widget.getByRole('button', { name: 'Read', exact: true })).toHaveCount(0);
+  await expect(widget.locator('details')).toHaveCount(0);
+  const first = widget.locator('.devdash-item').first();
+  const link = first.locator('a');
+  await expect(link).toHaveAttribute('href', 'https://example.com/items/1');
+  await expect(link).toContainText('Fixture Assignee');
+  expect(await first.evaluate(el => {
+    const a = el.querySelector('a');
+    const person = a.querySelector('.devdash-person').getBoundingClientRect();
+    return a.getBoundingClientRect().width === el.getBoundingClientRect().width
+      && document.elementFromPoint(person.left + 1, person.top + 1)?.closest('a') === a
+      && getComputedStyle(el).backgroundColor !== getComputedStyle(el.nextElementSibling).backgroundColor;
+  })).toBe(true);
+  for (const [index, lines] of [[0, 2], [1, 1]]) {
+    expect(await widget.locator('.devdash-title').nth(index).evaluate(el =>
+      Math.round(el.clientHeight / parseFloat(getComputedStyle(el).lineHeight))
+    )).toBe(lines);
+  }
+  await page.screenshot({ path: testInfo.outputPath('devdash-compact.png') });
+  const headerTop = (await refresh.boundingBox()).y;
+  await region.focus();
+  await page.keyboard.press('End');
+  await expect.poll(() => region.evaluate(el => Math.abs(el.scrollHeight - el.clientHeight - el.scrollTop))).toBeLessThan(2);
+  expect(await region.evaluate(el => el.scrollHeight > el.clientHeight && el.scrollWidth === el.clientWidth)).toBe(true);
+  expect((await refresh.boundingBox()).y).toBe(headerTop);
+  const top = await region.evaluate(el => el.scrollTop);
   await page.getByRole('button', { name: 'Load more' }).click();
-  await expect(page.locator('.devdash-item')).toHaveCount(3);
-  await expect(page.locator('.devdash-status').last()).toHaveText('3 of 3 cached matches loaded');
-  await page.locator('summary').first().click();
-  await expect(page.locator('pre').first()).toContainText('commentCount');
-  await page.screenshot({ path: testInfo.outputPath('devdash-cards.png'), fullPage: true });
-  await page.getByRole('button', { name: 'Read', exact: true }).click();
+  await expect(widget.locator('.devdash-item')).toHaveCount(17);
+  await expect(widget.locator('.devdash-status')).toHaveText('17 of 17 cached matches loaded');
+  expect(await region.evaluate((el, previousTop) =>
+    Math.abs(el.scrollTop - Math.min(previousTop, el.scrollHeight - el.clientHeight)), top
+  )).toBeLessThan(2);
+  await expect(region).toBeFocused();
+  await refresh.focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toContainText('Fixture sign-in required');
-  await expect(page.locator('.devdash-item')).toHaveCount(3);
+  await expect(widget.locator('.devdash-item')).toHaveCount(17);
+  await expect(refresh).toBeFocused();
   const requests = await page.evaluate(() => window.devdashRequests);
   expect(requests[0]).toMatchObject({ command: 'get', cacheMode: 'adaptive', profile: 'fixture', query: 'work' });
   expect(requests[1].cursor).toBe('next-page');
+  expect(requests[2]).toMatchObject({ command: 'refresh-start', profile: 'fixture', query: 'work' });
 });
 
 test('DevDash table remains usable in a narrow widget and layout persists', async ({ context, extensionId }, testInfo) => {
@@ -111,6 +152,11 @@ test('DevDash table remains usable in a narrow widget and layout persists', asyn
   await expect(page.getByRole('columnheader')).toHaveCount(4);
   await page.setViewportSize({ width: 480, height: 800 });
   await expect(page.getByRole('region', { name: 'Query results' })).toBeVisible();
+  const titleCell = page.getByRole('cell', { name: 'Fixture ado 2' });
+  await expect.poll(() => titleCell.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    return document.elementFromPoint(box.left + 5, box.top + 5)?.closest('a')?.getAttribute('href');
+  })).toBe('https://example.com/items/2');
   await page.screenshot({ path: testInfo.outputPath('devdash-table-narrow.png'), fullPage: true });
   await page.reload();
   await expect(page.locator('.widget-devdash')).toHaveCount(1);
